@@ -44,11 +44,11 @@ vault-semantic-search adds a meaning-based search next to grep:
 
 ## Requirements
 
-- Python 3.10 or later is the target. Tested only on Python 3.14 on Windows 11 (ARM64).
+- Python 3.10 or later is the target. The original tests were run on Python 3.14 on Windows 11 (ARM64); the [CPU pilot below](#cpu-pilot-against-qmd-full-hybrid-search-linux-vm) exercised indexing and search on x86-64 Linux.
 - `numpy`, `onnxruntime`, `tokenizers`, `PyYAML` (front matter) and `markdown-it-py` (code blocks); see `requirements.txt`, tested only with the versions named there. No PyTorch.
 - The ONNX export of [`intfloat/multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) (about 470 MB). The model has its own license; see its model card.
 
-The code is meant to run on Windows, macOS and Linux: its one platform call, the cache lock, uses `msvcrt.locking` on Windows and `fcntl.flock` elsewhere (both in the standard library). It has not been run on macOS or Linux.
+The code is meant to run on Windows, macOS and Linux: its one platform call, the cache lock, uses `msvcrt.locking` on Windows and `fcntl.flock` elsewhere (both in the standard library). macOS has not been tested.
 
 ## Install
 
@@ -269,11 +269,29 @@ A CPU-only test used the same [MIRACL](https://project-miracl.github.io/) develo
 | Korean | 76/100 | 67/100 | 87/100 | 91/100 |
 | English | 67/100 | 65/100 | 84/100 | 93/100 |
 
-Top 1 was the primary measure. The differences were not statistically significant (two-sided exact McNemar tests with Holm correction: Korean p = 0.22, English p = 0.85). Top 3 is descriptive; the tools traded places depending on which cutoff was used. The [E5 model](https://huggingface.co/intfloat/multilingual-e5-small) used the separate MIRACL training split during fine-tuning, so this evaluates new questions from a familiar benchmark, not an unrelated domain. We did not complete a full QMD hybrid comparison.
+Top 1 was the primary measure. The differences were not statistically significant (two-sided exact McNemar tests with Holm correction: Korean p = 0.22, English p = 0.85). Top 3 is descriptive; the tools traded places depending on which cutoff was used. The [E5 model](https://huggingface.co/intfloat/multilingual-e5-small) used the separate MIRACL training split during fine-tuning, so this evaluates new questions from a familiar benchmark, not an unrelated domain.
 
 - **Model files:** About 487 MB for this tool (one ONNX model and its tokenizer), 334 MB for QMD vector search, and 2.26 GB for the three models in QMD's full local configuration at this version. These are download sizes, not RAM or installed footprints.
 - **Initial indexing:** This tool indexed 1,500 passages per language in about 1:55 (Korean) and 2:35 (English). QMD's indexing was interrupted and resumed; the remaining work alone took about 11–12 minutes per language. No uninterrupted QMD total was measured.
 - **After indexing:** 100 warm queries took 16.4 s (Korean) and 18.7 s (English) for this tool in one batch, and 9.6 s and 8.9 s for sequential QMD SDK calls. These are workflow timings on the test machine, not like-for-like single-query latency.
+
+### CPU pilot against QMD full hybrid search (Linux VM)
+
+This is a separate pilot, not an extension of the 200-query vector comparison. We ran both tools on the same x86-64 Linux VM, pinned to the same four logical CPUs, with no GPU. Each language used the same 6 MIRACL development queries and 120 candidate passages for both tools. Vault used its default search; QMD 2.9.0 ran the full local pipeline (BM25, query expansion, vector search, and reranking).
+
+| Metric | vault-semantic-search | QMD 2.9.0 full hybrid |
+| --- | ---: | ---: |
+| Hit@1 (Korean / English) | 6/6 / 6/6 | 5/6 / 6/6 |
+| Hit@3 (Korean / English) | 6/6 / 6/6 | 6/6 / 6/6 |
+| Warm, uncached query, median (Korean / English) | 0.127 s / 0.185 s | 90.5 s / 74.2 s |
+| Immediate repeat of the same query, median (Korean / English) | 0.120 s / 0.206 s | 0.299 s / 0.346 s |
+| Fresh indexing, 120 passages (Korean / English) | 7.24 s / 7.73 s | 60.81 s / 50.10 s |
+| Model files on disk | 487 MB | 2.26 GB |
+| Peak observed process-tree RSS | 1.31 GB | 4.29 GB |
+
+Warm, uncached latency excludes model startup; the QMD question cache was cleared before timing each new query and kept for the immediate repeat. Model sizes are decimal and exclude the runtime and index. Sampled process-tree RSS can count shared memory more than once.
+
+On this CPU setup, Vault answered new queries faster and used about 78% less model storage than **QMD full hybrid**, not QMD vector-only. Twelve queries are too few to establish an accuracy advantage. This is not a Windows measurement or a prediction for large vaults or GPU runs.
 
 ## Limits
 
