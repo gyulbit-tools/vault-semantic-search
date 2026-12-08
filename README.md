@@ -260,6 +260,21 @@ This is tilted against grep: the questions were written on purpose without the n
 
 Speed, measured on a Windows 11 ARM64 laptop with Python 3.14 and onnxruntime 1.32 (CPU), warm cache: about 1.7 seconds for one question with the private tool, and about 18 seconds for the 30 recall questions in one command with this code (one scan, one model load). A cold cache is slower by the time it takes to embed the new text.
 
+### Compared with QMD on public Wikipedia passages
+
+A CPU-only test used the same [MIRACL](https://project-miracl.github.io/) development queries and candidate Markdown passages in both tools: 100 native queries and 1,500 candidate passages per language, including the judged relevant passages. This is a reduced Wikipedia passage collection, not the full MIRACL corpus or an Obsidian vault. It compares this repository at `43c68ea` with [QMD 2.9.0](https://github.com/tobi/qmd)'s **vector search** (`searchVector`, no query expansion or reranking). A hit means at least one judged relevant passage at or above the cutoff.
+
+| Language | vault-semantic-search Top 1 | QMD Top 1 | vault-semantic-search Top 3 | QMD Top 3 |
+| --- | ---: | ---: | ---: | ---: |
+| Korean | 76/100 | 67/100 | 87/100 | 91/100 |
+| English | 67/100 | 65/100 | 84/100 | 93/100 |
+
+Top 1 was the primary measure. The differences were not statistically significant (two-sided exact McNemar tests with Holm correction: Korean p = 0.22, English p = 0.85). Top 3 is descriptive; the tools traded places depending on which cutoff was used. The [E5 model](https://huggingface.co/intfloat/multilingual-e5-small) used the separate MIRACL training split during fine-tuning, so this evaluates new questions from a familiar benchmark, not an unrelated domain. We did not complete a full QMD hybrid comparison.
+
+- **Model files:** About 487 MB for this tool (one ONNX model and its tokenizer), 334 MB for QMD vector search, and 2.26 GB for the three models in QMD's full local configuration at this version. These are download sizes, not RAM or installed footprints.
+- **Initial indexing:** This tool indexed 1,500 passages per language in about 1:55 (Korean) and 2:35 (English). QMD's indexing was interrupted and resumed; the remaining work alone took about 11–12 minutes per language. No uninterrupted QMD total was measured.
+- **After indexing:** 100 warm queries took 16.4 s (Korean) and 18.7 s (English) for this tool in one batch, and 9.6 s and 8.9 s for sequential QMD SDK calls. These are workflow timings on the test machine, not like-for-like single-query latency.
+
 ## Limits
 
 - **One small model.** e5-small is fast and multilingual but not the strongest model. Pooling is mean pooling with L2 normalisation, as in the E5 sentence-transformers export; a model that needs CLS pooling or other input names is not supported without code changes. Only `intfloat/multilingual-e5-small` was tested.
