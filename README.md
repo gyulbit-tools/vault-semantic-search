@@ -319,4 +319,4 @@ Run them with the `.venv` Python from Install. The tests build small synthetic v
 ## License
 
 MIT. See [LICENSE](LICENSE). The model is not part of this repository and has its own license.
-Instagram: [@gyulbit.music](https://www.instagram.com/gyulbit.music/)
+Instagram: [@gyulbit.music](https://www.instagram.com/gyulbit.music/) · X: [@gyulbit_music](https://x.com/gyulbit_music) · YouTube: [@gyulbit_music](https://www.youtube.com/@gyulbit_music)

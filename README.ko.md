@@ -319,4 +319,4 @@ python -I -B tests/run_tests.py
 ## 라이선스
 
 MIT. [LICENSE](LICENSE)를 보세요. 모델은 이 저장소에 들어 있지 않고 자기 라이선스를 따라요.
-인스타그램: [@gyulbit.music](https://www.instagram.com/gyulbit.music/)
+인스타그램: [@gyulbit.music](https://www.instagram.com/gyulbit.music/) · X: [@gyulbit_music](https://x.com/gyulbit_music) · 유튜브: [@gyulbit_music](https://www.youtube.com/@gyulbit_music)
